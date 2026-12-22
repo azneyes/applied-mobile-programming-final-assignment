@@ -3,7 +3,7 @@
 //
 // 서버 주소 (코드 수정 없이 실행할 때 바꾼다):
 //   기본값  Android 에뮬레이터 → http://10.0.2.2:3000   그 외(Chrome·macOS·iOS 시뮬레이터) → http://localhost:3000
-//   폰 브라우저  http://<PC IP>:8080 으로 열면 같은 IP의 3000번을 스스로 찾는다 (같은 Wi-Fi)
+//   폰 브라우저  flutter build web 뒤 mock_server에서 npm run app → 폰에서 http://<PC IP>:3000 (같은 Wi-Fi)
 //   설치한 앱    flutter run --dart-define=API_BASE=http://192.168.0.10:3000   (같은 Wi-Fi의 PC IP)
 //   배포    flutter build web --dart-define=API_BASE=https://<프로젝트>.vercel.app/api   (가산점)
 //
@@ -27,7 +27,7 @@ String get apiBase {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     return 'http://10.0.2.2:3000';
   }
-  // 웹: 앱을 연 주소의 PC가 곧 서버 → 폰에서 http://<PC IP>:8080으로 열어도 동작한다
+  // 웹: 앱을 연 주소의 PC가 곧 서버 → 폰에서 http://<PC IP>:3000으로 열어도 동작한다
   if (kIsWeb && Uri.base.scheme == 'http' && Uri.base.host.isNotEmpty) {
     return 'http://${Uri.base.host}:3000';
   }
@@ -62,7 +62,8 @@ Future<List<Object?>> _getList(String path) async {
     res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
   } on Exception catch (e) {
     debugPrint('[GET 실패] $url — $e');
-    throw ApiException('서버에 연결하지 못했습니다.\n$apiBase\nmock_server가 켜져 있는지 확인하세요.');
+    // 주소 같은 개발자용 정보는 위 로그에만 남긴다
+    throw const ApiException('서버에 연결하지 못했습니다.\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   }
   if (res.statusCode != 200) {
     throw ApiException('서버 응답 오류 (HTTP ${res.statusCode})\n$url');

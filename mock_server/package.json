@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node prepare.js && json-server --watch db.local.json --port 3000 --host 0.0.0.0",
     "mock": "node prepare.js && json-server --watch db.local.json --port 3000 --host 0.0.0.0",
-    "reset": "node prepare.js --reset"
+    "reset": "node prepare.js --reset",
+    "app": "node prepare.js && json-server --watch db.local.json --port 3000 --host 0.0.0.0 --static ../build/web"
   },
   "dependencies": {
     "json-server": "0.17.4"
