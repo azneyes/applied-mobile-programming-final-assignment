@@ -129,11 +129,7 @@ class _EntrySheetState extends State<EntrySheet> {
       );
       if (!mounted) return;
       navigator.pop();
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => EntryResultScreen(entry: saved),
-        ),
-      );
+      navigator.push(kpaRoute(context, (_) => EntryResultScreen(entry: saved)));
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() {

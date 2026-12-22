@@ -13,6 +13,7 @@ import 'package:mid_project_template/screens/entry_sheet.dart';
 import 'package:mid_project_template/screens/tournaments_screen.dart';
 import 'package:mid_project_template/view_models/entries_view_model.dart';
 import 'package:mid_project_template/view_models/menu_view_model.dart';
+import 'package:mid_project_template/widgets.dart';
 
 import 'fake_entry_repository.dart';
 
@@ -295,6 +296,28 @@ void main() {
     await tester.tap(find.text('오픈 페어 · 큐대장 + 회원 나'));
     await tester.pumpAndSettle();
     expect(find.text('신청이 저장되었습니다'), findsOneWidget);
+  });
+
+  testWidgets('종목 공은 카드에서 상세로 날아가고, 동작 줄이기면 바로 바뀐다', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    Future<double> ballTopAfter50ms({required bool reduce}) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduce);
+      await tester.pumpWidget(
+        KeyedSubtree(key: UniqueKey(), child: _app(() async => [_open])),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('테스트 9볼 오픈'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final moving = tester.getTopLeft(find.byType(PoolBall).last).dy;
+      await tester.pumpAndSettle();
+      return moving - tester.getTopLeft(find.byType(PoolBall).last).dy;
+    }
+
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    expect(await ballTopAfter50ms(reduce: false), greaterThan(1));
+    expect(await ballTopAfter50ms(reduce: true), 0);
   });
 
   test('별명 검증 규칙', () {

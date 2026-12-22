@@ -12,6 +12,7 @@
 // │ T-8  │ EmptyView                         │ 빈 목록 안내          │ P01 가시성    │
 // │ T-9  │ ScotchDoublesBadge                │ 스카치 더블 배지      │ P06 재인      │
 // │ T-10 │ StatusBadge('신청 완료')          │ 신청한 대회 표시      │ P01 가시성    │
+// │ T-11 │ Hero(PoolBall)                    │ 종목 공 (카드→상세)   │ P01 맥락 연결 │
 // └────────────────────────────────────────────────────────────────────────────┘
 // 전환: T → D 는 쌓기(Navigator.push).  적응형: LayoutBuilder 600dp 분기(T-3 ↔ T-4).
 import 'package:flutter/material.dart';
@@ -59,8 +60,9 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
 
   void _open(Tournament t) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TournamentDetailScreen(
+      kpaRoute(
+        context,
+        (_) => TournamentDetailScreen(
           tournament: t,
           loadBrackets: widget.loadBrackets,
           loadResults: widget.loadResults,
@@ -200,7 +202,7 @@ class TournamentCard extends StatelessWidget {
                     ),
                   ), // T-5 P01
                   const Spacer(),
-                  Text(t.game, style: text.labelMedium),
+                  GameBallHero(tournamentId: t.id, game: t.game), // T-11
                 ],
               ),
               const SizedBox(height: 10),

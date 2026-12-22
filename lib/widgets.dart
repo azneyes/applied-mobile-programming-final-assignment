@@ -7,6 +7,20 @@
 //   DemoNotice    예시 결과 고지        P10 도움말
 import 'package:flutter/material.dart';
 
+/// 기기에서 "동작 줄이기"를 켰는가
+bool reduceMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context);
+
+/// 쌓기(push) 전환. 동작 줄이기면 밀려 들어오는 움직임 없이 바로 바뀐다.
+Route<void> kpaRoute(BuildContext context, WidgetBuilder builder) {
+  if (!reduceMotion(context)) return MaterialPageRoute<void>(builder: builder);
+  return PageRouteBuilder<void>(
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (context, _, _) => builder(context),
+  );
+}
+
 /// 이 너비 이상이면 넓은 화면 배치 (Material 3 window size class: medium ≥ 600dp)
 const wideBreakpoint = 600.0;
 
@@ -318,17 +332,64 @@ class PoolBall extends StatelessWidget {
               ),
               child: Text(
                 '$number',
+                textScaler: TextScaler.noScaling,
                 style: TextStyle(
                   color: Colors.black,
                   fontSize: number > 9 ? size * 0.28 : size * 0.35,
                   fontWeight: FontWeight.w900,
                   height: 1,
                   letterSpacing: -0.5,
+                  // 날아가는 동안에도 밑줄이 생기지 않게 · 공 크기에 맞춘 글자라 확대하지 않는다
+                  decoration: TextDecoration.none,
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 대회 종목 공 — 대회 카드와 대회 상세 제목에 같은 공이 있고, 누르면 카드에서 제목으로 날아간다.
+/// 왜 움직이나: 방금 고른 대회가 이 화면이라는 맥락을 이어 준다. 동작 줄이기면 날아가지 않는다.
+class GameBallHero extends StatelessWidget {
+  const GameBallHero({
+    super.key,
+    required this.tournamentId,
+    required this.game,
+  });
+
+  final int tournamentId;
+
+  /// 8볼 · 9볼 · 10볼
+  final String game;
+
+  @override
+  Widget build(BuildContext context) {
+    final ball = switch (game) {
+      '8볼' => const PoolBall(number: 8, color: Colors.black, size: 32),
+      '9볼' => const PoolBall(
+        number: 9,
+        color: Color(0xFFF7C600),
+        striped: true,
+        size: 32,
+      ),
+      '10볼' => const PoolBall(
+        number: 10,
+        color: Color(0xFF1E4FBF),
+        striped: true,
+        size: 32,
+      ),
+      _ => null,
+    };
+    if (ball == null) return const SizedBox.shrink();
+    return Semantics(
+      label: game,
+      excludeSemantics: true,
+      child: HeroMode(
+        enabled: !reduceMotion(context),
+        child: Hero(tag: 'game-ball-$tournamentId', child: ball),
       ),
     );
   }

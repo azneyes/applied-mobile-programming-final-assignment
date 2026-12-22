@@ -46,9 +46,9 @@ class _RankingsScreenState extends State<RankingsScreen> {
 
   void _open(Player p) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PlayerScreen(player: p, loadMatches: widget.loadMatches),
+      kpaRoute(
+        context,
+        (_) => PlayerScreen(player: p, loadMatches: widget.loadMatches),
       ),
     );
   }

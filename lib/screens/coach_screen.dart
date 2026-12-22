@@ -37,9 +37,9 @@ class _CoachScreenState extends State<CoachScreen> {
   }
 
   void _open(MatchVideo v) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => VideoAnalysisScreen(video: v)),
-    );
+    Navigator.of(
+      context,
+    ).push(kpaRoute(context, (_) => VideoAnalysisScreen(video: v)));
   }
 
   @override

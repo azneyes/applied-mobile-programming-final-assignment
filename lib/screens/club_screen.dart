@@ -174,11 +174,9 @@ class MyEntries extends StatelessWidget {
                 title: Text(e.tournamentName),
                 subtitle: Text('${e.division} · ${e.team}'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => EntryResultScreen(entry: e),
-                  ),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(kpaRoute(context, (_) => EntryResultScreen(entry: e))),
               ),
             )
         else

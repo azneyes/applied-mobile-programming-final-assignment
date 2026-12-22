@@ -50,7 +50,15 @@ class TournamentDetailScreen extends StatelessWidget {
       }, // D-2 P07
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tournament.name), // D-1 P03 (뒤로 버튼 자동)
+          title: Row(
+            children: [
+              GameBallHero(tournamentId: tournament.id, game: tournament.game),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(tournament.name, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ), // D-1 P03 (뒤로 버튼 자동) · T-11 Hero 도착점
           bottom: const TabBar(
             // D-2 P06
             tabs: [
@@ -145,11 +153,9 @@ class _InfoTab extends StatelessWidget {
         // D-5 P05: 접수 중이 아니면 버튼을 끄고 이유를 같이 보여 준다 (누른 뒤 실패하지 않게)
         if (entry != null)
           FilledButton.tonalIcon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => EntryResultScreen(entry: entry),
-              ),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(kpaRoute(context, (_) => EntryResultScreen(entry: entry))),
             icon: const Icon(Icons.check_circle),
             label: const Text('신청 완료 · 내용 보기'),
           ) // D-5 P01
