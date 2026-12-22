@@ -120,16 +120,18 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
                   // 적응형: 기기 종류가 아니라 "이 영역의 너비"로 나눈다
                   builder: (context, constraints) {
                     if (constraints.maxWidth >= wideBreakpoint) {
+                      // 카드 높이도 글자 크기를 따라 늘어난다
+                      final scale =
+                          MediaQuery.textScalerOf(context).scale(100) / 100;
                       return GridView.builder(
                         // T-4 넓은 화면: 카드 격자
                         padding: const EdgeInsets.all(16),
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 380,
-                              mainAxisExtent: 196,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                            ),
+                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 380,
+                          mainAxisExtent: 60 + 144 * scale,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
                         itemCount: items.length,
                         itemBuilder: (context, i) => TournamentCard(
                           items[i],
@@ -192,16 +194,26 @@ class TournamentCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  StatusBadge(entered ? '신청 완료' : t.status), // T-5 · T-10 P01
-                  const SizedBox(width: 8),
-                  Text(
-                    t.dDay,
-                    style: text.labelMedium?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    // 글자를 키우면 마감 안내가 배지 아래 줄로 내려간다
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StatusBadge(
+                          entered ? '신청 완료' : t.status,
+                        ), // T-5 · T-10 P01
+                        Text(
+                          t.dDay,
+                          style: text.labelMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ), // T-5 P01
+                      ],
                     ),
-                  ), // T-5 P01
-                  const Spacer(),
+                  ),
                   GameBallHero(tournamentId: t.id, game: t.game), // T-11
                 ],
               ),

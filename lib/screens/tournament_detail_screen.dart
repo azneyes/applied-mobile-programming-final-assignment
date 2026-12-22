@@ -103,10 +103,11 @@ class _InfoTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StatusBadge(t.status),
-            const SizedBox(width: 8),
             Text(t.dDay, style: Theme.of(context).textTheme.labelLarge),
           ],
         ),

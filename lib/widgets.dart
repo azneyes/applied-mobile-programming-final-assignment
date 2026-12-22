@@ -245,7 +245,10 @@ class SectionTitle extends StatelessWidget {
             Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 6),
           ],
-          Text(text, style: Theme.of(context).textTheme.titleMedium),
+          // 글자를 키우면 다음 줄로 넘어간다
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+          ),
         ],
       ),
     );
@@ -270,11 +273,13 @@ class ScotchDoublesBadge extends StatelessWidget {
         children: [
           Icon(Icons.people_alt, size: 14, color: scheme.onSecondaryContainer),
           const SizedBox(width: 4),
-          Text(
-            '스카치 더블 · 2인 1팀',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: scheme.onSecondaryContainer,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              '스카치 더블 · 2인 1팀',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
