@@ -75,6 +75,7 @@ v2에서 바뀐 것 3개 — 원칙 카드(`docs/원칙카드.md`)의 P번호와
 | 목표 · 과정 | [목표](docs/goal.md) · [고른 확장](docs/menu.md) · [진행 기록](docs/progress.md) · [발표 근거](docs/evidence.md) |
 | AI 사용 | 규칙 [AGENTS.md](AGENTS.md) · 기록 [prompt-log](docs/prompt-log.md) · 커밋 메시지의 `AI:` 줄 |
 | 사용자 리뷰 | [기록](docs/사용자리뷰.md) |
+| 발표 | [슬라이드 11장](docs/발표/KPA_NOW_기말발표.pptx) · [가상 스토어 페이지](docs/발표/스토어페이지.png) |
 | 중간고사 자료 | [리뷰 분석](docs/리뷰분석.md) · [원칙 카드](docs/원칙카드.md) · [셀프 논증](docs/셀프논증.md) · [자가평가](docs/자가평가.md) · [데모 영상](docs/영상/demo_1min.mp4) |
 
 위 "스크린샷"은 중간고사 화면입니다.
