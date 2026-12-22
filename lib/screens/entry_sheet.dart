@@ -11,6 +11,7 @@
 // │ E-7  │ FutureBuilder(GET /members) +    │ 스카치 더블 파트너    │ P06 재인      │
 // │      │ ListTile(선택 표시) × n          │ 선택(내 동호회 회원)  │ P01 · P09     │
 // │ E-8  │ Form + TextFormField(validator)  │ 대진표 별명 입력      │ P05 · P09     │
+// │ E-9  │ TextButton → X                   │ 다크패턴 예시 보기    │ P10 도움말    │
 // └────────────────────────────────────────────────────────────────────────────┘
 // E-7은 스카치 더블 대회(tournament.isScotchDoubles)에서만 보인다.
 // 전환: 저장 성공 → 시트를 닫고 F 신청 완료로 쌓기(push). 실패 → 입력을 그대로 둔 채 다시 시도.
@@ -24,6 +25,7 @@ import '../api.dart';
 import '../models.dart';
 import '../view_models/entries_view_model.dart';
 import '../widgets.dart';
+import 'dark_pattern_screen.dart';
 import 'entry_result_screen.dart';
 
 const _checks = ['대회 요강(경기 방식 · 복장 규정)을 확인했습니다.', '참가비는 현장에서 납부합니다.'];
@@ -283,6 +285,15 @@ class _EntrySheetState extends State<EntrySheet> {
               ],
               const SizedBox(height: 8),
               const DemoNotice('참가비는 앱에서 결제하지 않고 현장에서 냅니다.'),
+              TextButton(
+                // E-9 → X: 이 신청 화면에 쓰지 않은 속임수를 비교해서 보여 준다
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).push(
+                        kpaRoute(context, (_) => const DarkPatternScreen()),
+                      ),
+                child: const Text('이 앱이 쓰지 않는 다크패턴 예시 보기'),
+              ),
             ],
           ),
         ),

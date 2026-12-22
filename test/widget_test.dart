@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:mid_project_template/main.dart';
 import 'package:mid_project_template/models.dart';
 import 'package:mid_project_template/screens/club_screen.dart';
+import 'package:mid_project_template/screens/dark_pattern_screen.dart';
 import 'package:mid_project_template/screens/entry_sheet.dart';
 import 'package:mid_project_template/screens/tournaments_screen.dart';
 import 'package:mid_project_template/view_models/entries_view_model.dart';
@@ -318,6 +319,19 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     expect(await ballTopAfter50ms(reduce: false), greaterThan(1));
     expect(await ballTopAfter50ms(reduce: true), 0);
+  });
+
+  testWidgets('다크패턴 예시: 속이는 화면은 45,000원, 정직한 화면은 30,000원', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    await tester.pumpWidget(const MaterialApp(home: DarkPatternScreen()));
+    expect(find.text('다크패턴 예시 · 미리 체크된 선택'), findsOneWidget);
+    expect(find.text('45,000원'), findsOneWidget);
+    expect(find.text('광고 알림 받음'), findsOneWidget);
+
+    await tester.tap(find.text('○ 정직한 화면'));
+    await tester.pumpAndSettle();
+    expect(find.text('45,000원'), findsNothing);
+    expect(find.text('광고 알림 받지 않음'), findsOneWidget);
   });
 
   test('별명 검증 규칙', () {
