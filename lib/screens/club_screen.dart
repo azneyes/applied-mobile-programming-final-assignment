@@ -9,14 +9,18 @@
 // │ K-5  │ StatusBadge(role) · Text(level)   │ 직책 배지 · 실력 등급 │ P02 실세계    │
 // │ K-6  │ LayoutBuilder (≥600dp 2단)        │ 정보 | 회원 나란히    │ 적응형        │
 // │ K-7  │ LoadingView · ErrorView · EmptyView│ 3상태 (정보 · 회원)  │ P01 · P09     │
+// │ K-8  │ Consumer + Card (ListTile × n)    │ 내가 신청한 대회      │ P01 · P09     │
 // └────────────────────────────────────────────────────────────────────────────┘
-// 전환 없음 (옆으로(tab) '동호회' 메뉴로 들어옴). 회원은 모두 가상 인물.
-// ⚠ 로그인 없음 (안내 5장: 감점). "내 동호회"는 db.json에서 mine: true로 고정한 예시 사용자의 동호회다.
+// 전환: 옆으로(tab) '동호회' 메뉴 · F '내 동호회에서 보기' → K · K-8 → F 쌓기(push). 회원은 모두 가상 인물.
+// 로그인이 없다. "내 동호회"는 db.json에서 mine: true로 고정한 예시 사용자의 동호회다.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../view_models/entries_view_model.dart';
 import '../widgets.dart';
+import 'entry_result_screen.dart';
 
 class ClubScreen extends StatefulWidget {
   const ClubScreen({
@@ -56,7 +60,13 @@ class _ClubScreenState extends State<ClubScreen> {
         emptyMessage: '아직 가입한 동호회가 없습니다.',
         builder: (context, clubs) {
           final club = clubs.first;
-          final info = _ClubCard(club: club); // K-2 P08
+          final info = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ClubCard(club: club), // K-2 P08
+              const MyEntries(), // K-8
+            ],
+          );
           final members = _MemberList(
             clubId: club.id,
             load: widget.loadMembers,
@@ -139,6 +149,51 @@ class _ClubCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// K-8 내가 신청한 대회 — 신청 시트가 저장한 것과 같은 상태(EntriesViewModel)를 본다
+class MyEntries extends StatelessWidget {
+  const MyEntries({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<EntriesViewModel>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('내가 신청한 대회', icon: Icons.how_to_reg),
+        // 저장된 신청이 있으면 다시 불러오는 중이어도 그대로 보여 준다
+        if (vm.entries.isNotEmpty)
+          for (final e in vm.entries)
+            Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(e.tournamentName),
+                subtitle: Text('${e.division} · ${e.team}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EntryResultScreen(entry: e),
+                  ),
+                ),
+              ),
+            )
+        else
+          switch (vm.status) {
+            EntriesStatus.loading => const LoadingView(label: '신청 내역을 불러오는 중…'),
+            EntriesStatus.error => ErrorView(
+              title: '신청 내역을 불러오지 못했습니다.',
+              message: vm.errorMessage,
+              onRetry: vm.load,
+            ),
+            EntriesStatus.ready => const EmptyView(
+              message: '아직 신청한 대회가 없습니다.\n대회 메뉴에서 접수 중인 대회를 골라 보세요.',
+            ),
+          },
+      ],
     );
   }
 }

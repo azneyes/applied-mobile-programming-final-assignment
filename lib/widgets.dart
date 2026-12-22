@@ -173,7 +173,9 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (bg, fg) = switch (status) {
-      '접수중' || '승' => (scheme.primaryContainer, scheme.onPrimaryContainer),
+      '접수중' ||
+      '승' ||
+      '신청 완료' => (scheme.primaryContainer, scheme.onPrimaryContainer),
       '진행중' => (scheme.tertiaryContainer, scheme.onTertiaryContainer),
       '패' => (scheme.errorContainer, scheme.onErrorContainer),
       _ => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant),

@@ -5,11 +5,14 @@
 // │ F-1  │ Icon + Text                       │ 저장 완료 안내        │ P01 가시성    │
 // │ F-2  │ Card(ListTile × 5)                │ 신청 내용             │ P01 · P06     │
 // │ F-3  │ FilledButton                      │ 대회로 돌아가기       │ P03 통제·자유 │
+// │ F-4  │ OutlinedButton                    │ 내 동호회에서 보기    │ P07 효율성    │
 // └────────────────────────────────────────────────────────────────────────────┘
 // 전환: E 저장 성공 → F 쌓기(push) · D '신청 완료' 버튼 → F 쌓기(push)
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models.dart';
+import '../view_models/menu_view_model.dart';
 import '../widgets.dart';
 
 class EntryResultScreen extends StatelessWidget {
@@ -67,6 +70,15 @@ class EntryResultScreen extends StatelessWidget {
             // F-3 P03
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('대회로 돌아가기'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            // F-4 P07: 첫 화면까지 닫고 동호회 메뉴를 연다
+            onPressed: () {
+              context.read<MenuViewModel>().select(MenuViewModel.clubIndex);
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+            child: const Text('내 동호회에서 보기'),
           ),
           const SizedBox(height: 12),
           const DemoNotice('수업 과제용 앱입니다. 실제 협회 대회에 접수되지는 않습니다.'),

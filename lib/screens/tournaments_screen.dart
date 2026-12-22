@@ -11,12 +11,15 @@
 // │ T-7  │ ErrorView + FilledButton          │ 오류 안내·다시 시도   │ P09 오류 복구 │
 // │ T-8  │ EmptyView                         │ 빈 목록 안내          │ P01 가시성    │
 // │ T-9  │ ScotchDoublesBadge                │ 스카치 더블 배지      │ P06 재인      │
+// │ T-10 │ StatusBadge('신청 완료')          │ 신청한 대회 표시      │ P01 가시성    │
 // └────────────────────────────────────────────────────────────────────────────┘
 // 전환: T → D 는 쌓기(Navigator.push).  적응형: LayoutBuilder 600dp 분기(T-3 ↔ T-4).
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../view_models/entries_view_model.dart';
 import '../widgets.dart';
 import 'tournament_detail_screen.dart';
 
@@ -171,6 +174,9 @@ class TournamentCard extends StatelessWidget {
     final t = tournament;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final entered = context.select<EntriesViewModel, bool>(
+      (vm) => vm.entryFor(t.id) != null,
+    );
     return Card(
       margin: margin,
       clipBehavior: Clip.antiAlias,
@@ -184,7 +190,7 @@ class TournamentCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  StatusBadge(t.status), // T-5 P01
+                  StatusBadge(entered ? '신청 완료' : t.status), // T-5 · T-10 P01
                   const SizedBox(width: 8),
                   Text(
                     t.dDay,

@@ -12,6 +12,7 @@ import 'package:mid_project_template/screens/club_screen.dart';
 import 'package:mid_project_template/screens/entry_sheet.dart';
 import 'package:mid_project_template/screens/tournaments_screen.dart';
 import 'package:mid_project_template/view_models/entries_view_model.dart';
+import 'package:mid_project_template/view_models/menu_view_model.dart';
 
 import 'fake_entry_repository.dart';
 
@@ -103,11 +104,23 @@ Future<List<BracketMatch>> _brackets(int _) async => _bracket;
 Future<List<Standing>> _noResults(int _) async => const [];
 Future<List<ClubMember>> _partners() async => _members;
 
+Widget _provide(FakeEntryRepository? entries, {required Widget child}) =>
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) =>
+              EntriesViewModel(entries ?? FakeEntryRepository())..load(),
+        ),
+        ChangeNotifierProvider(create: (_) => MenuViewModel()),
+      ],
+      child: child,
+    );
+
 Widget _app(
   Future<List<Tournament>> Function() load, {
   FakeEntryRepository? entries,
-}) => ChangeNotifierProvider(
-  create: (_) => EntriesViewModel(entries ?? FakeEntryRepository())..load(),
+}) => _provide(
+  entries,
   child: MaterialApp(
     home: TournamentsScreen(
       load: load,
@@ -218,6 +231,10 @@ void main() {
     await tester.tap(find.text('대회로 돌아가기'));
     await tester.pumpAndSettle();
     expect(find.text('신청 완료 · 내용 보기'), findsOneWidget); // D-5
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('신청 완료'), findsOneWidget); // T-10 목록 카드도 바뀐다
   });
 
   testWidgets('저장 실패: 이유를 보여 주고 입력을 지킨 채 다시 시도', (tester) async {
@@ -241,6 +258,41 @@ void main() {
 
     repo.failCreate = false;
     await tester.tap(find.widgetWithText(FilledButton, '다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('신청이 저장되었습니다'), findsOneWidget);
+  });
+
+  testWidgets('내 동호회: 신청 내역 오류 → 다시 시도 → 내역 → 신청 내용', (tester) async {
+    _setSize(tester, const Size(400, 1200));
+    final repo = FakeEntryRepository()..failFetch = true;
+    await repo.create(
+      const Entry(
+        tournamentId: 5,
+        tournamentName: '테스트 스카치 더블',
+        division: '오픈 페어',
+        nickname: '큐대장',
+        partnerName: '회원 나',
+        createdAt: '2026-12-23',
+      ),
+    );
+    await tester.pumpWidget(
+      _provide(
+        repo,
+        child: MaterialApp(
+          home: ClubScreen(
+            load: () async => [_club],
+            loadMembers: (_) async => _members,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('신청 내역을 불러오지 못했습니다.'), findsOneWidget);
+
+    repo.failFetch = false;
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('오픈 페어 · 큐대장 + 회원 나'));
     await tester.pumpAndSettle();
     expect(find.text('신청이 저장되었습니다'), findsOneWidget);
   });
@@ -296,24 +348,31 @@ void main() {
   testWidgets('동호회: 정보 + 회원 목록 · 회원 빈 상태', (tester) async {
     _setSize(tester, const Size(400, 900));
     await tester.pumpWidget(
-      MaterialApp(
-        home: ClubScreen(
-          load: () async => [_club],
-          loadMembers: (_) async => _members,
+      _provide(
+        FakeEntryRepository(),
+        child: MaterialApp(
+          home: ClubScreen(
+            load: () async => [_club],
+            loadMembers: (_) async => _members,
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('테스트 큐클럽'), findsOneWidget);
     expect(find.text('회원 2명'), findsOneWidget);
+    expect(find.textContaining('아직 신청한 대회가 없습니다.'), findsOneWidget); // K-8
     expect(find.text('회장'), findsOneWidget);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: ClubScreen(
-          key: UniqueKey(),
-          load: () async => [_club],
-          loadMembers: (_) async => const [],
+      _provide(
+        FakeEntryRepository(),
+        child: MaterialApp(
+          home: ClubScreen(
+            key: UniqueKey(),
+            load: () async => [_club],
+            loadMembers: (_) async => const [],
+          ),
         ),
       ),
     );

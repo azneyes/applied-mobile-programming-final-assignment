@@ -11,12 +11,13 @@
 // └────────────────────────────────────────────────────────────────────────────┘
 // 화면 흐름(docs/디자인가이드.md 1장과 같게):
 //   [옆으로(tab)] 대회 · 랭킹 · 동호회 · 소식 · AI 코치
-//   T 대회 일정 ──쌓기(push)──▶ D 대회 상세 [옆으로(tab): 정보 | 대진표 | 결과] ──덮기(modal)──▶ E 참가 신청(예시)
+//   T 대회 일정 ──쌓기(push)──▶ D 대회 상세 [옆으로(tab): 정보 | 대진표 | 결과] ──덮기(modal)──▶ E 참가 신청
+//   E 저장 성공 ──쌓기(push)──▶ F 신청 완료 ──▶ K 내 동호회(신청한 대회)
 //   R 선수 랭킹 ──쌓기(push)──▶ P 선수 프로필 ──덮기(modal)──▶ A AI 경기력 분석 카드
-//   K 내 동호회 (동호회 정보 + 회원 목록)
+//   K 내 동호회 (동호회 정보 + 신청한 대회 + 회원 목록)
 //   N 협회 소식 (화면 안 펼치기 — setState)
 //   C AI 코치  ──쌓기(push)──▶ V 영상 분석 결과
-// 기획 문서에 없는 화면은 만들지 않는다(감점). 화면을 늘리면 이 주석·가이드도 같이 고친다.
+// 화면을 늘리면 이 주석·가이드도 같이 고친다.
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
@@ -28,6 +29,7 @@ import 'screens/news_screen.dart';
 import 'screens/rankings_screen.dart';
 import 'screens/tournaments_screen.dart';
 import 'view_models/entries_view_model.dart';
+import 'view_models/menu_view_model.dart';
 import 'widgets.dart';
 
 void main() => runApp(const KpaNowApp());
@@ -44,8 +46,13 @@ class KpaNowApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Provider를 MaterialApp 위에 둔다 → push한 화면 · 시트도 같은 신청 상태를 본다
-    return ChangeNotifierProvider(
-      create: (_) => EntriesViewModel(entryRepository)..load(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => EntriesViewModel(entryRepository)..load(),
+        ),
+        ChangeNotifierProvider(create: (_) => MenuViewModel()),
+      ],
       child: MaterialApp(
         title: 'KPA NOW', // S-1
         debugShowCheckedModeBanner: false,
@@ -75,16 +82,8 @@ const _destinations = [
   ),
 ];
 
-class KpaShell extends StatefulWidget {
+class KpaShell extends StatelessWidget {
   const KpaShell({super.key});
-
-  @override
-  State<KpaShell> createState() => _KpaShellState();
-}
-
-class _KpaShellState extends State<KpaShell> {
-  // 메뉴 선택 = 화면 안 표시 변화 → setState (허용)
-  int _index = 0;
 
   static const _pages = [
     TournamentsScreen(),
@@ -94,16 +93,11 @@ class _KpaShellState extends State<KpaShell> {
     CoachScreen(),
   ];
 
-  void _select(int i) {
-    setState(() {
-      _index = i;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final menu = context.watch<MenuViewModel>();
     // S-5 P03: IndexedStack이라 메뉴를 바꿔도 보던 목록 위치가 남는다
-    final body = IndexedStack(index: _index, children: _pages);
+    final body = IndexedStack(index: menu.index, children: _pages);
     return LayoutBuilder(
       // 적응형: 기기 종류가 아니라 창 너비로 나눈다
       builder: (context, constraints) {
@@ -114,8 +108,8 @@ class _KpaShellState extends State<KpaShell> {
               children: [
                 NavigationRail(
                   // S-4 넓은 화면: 측면 메뉴
-                  selectedIndex: _index,
-                  onDestinationSelected: _select,
+                  selectedIndex: menu.index,
+                  onDestinationSelected: menu.select,
                   labelType: NavigationRailLabelType.all,
                   destinations: [
                     for (final d in _destinations)
@@ -137,8 +131,8 @@ class _KpaShellState extends State<KpaShell> {
           body: body,
           bottomNavigationBar: NavigationBar(
             // S-3 P06 폰: 하단 메뉴 (아이콘 + 글자)
-            selectedIndex: _index,
-            onDestinationSelected: _select,
+            selectedIndex: menu.index,
+            onDestinationSelected: menu.select,
             destinations: [
               for (final d in _destinations)
                 NavigationDestination(
