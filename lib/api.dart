@@ -1,9 +1,10 @@
-// 데이터 가져오기 — GET만 쓴다 (중간고사 안내 5장: POST/PUT/DELETE·저장은 감점)
-// 화면 코드는 이 파일의 fetch…() 함수만 부른다. (관심사 분리)
+// 서버 요청은 이 파일에만 둔다 — 읽기 GET, 참가 신청 저장 POST /entries (관심사 분리)
+// 읽기 전용 목록은 화면이 fetch…()를 FutureBuilder로 부르고, 참가 신청은 EntryRepository만 부른다.
 //
 // 서버 주소 (코드 수정 없이 실행할 때 바꾼다):
 //   기본값  Android 에뮬레이터 → http://10.0.2.2:3000   그 외(Chrome·macOS·iOS 시뮬레이터) → http://localhost:3000
-//   실기기  flutter run --dart-define=API_BASE=http://192.168.0.10:3000   (같은 Wi-Fi의 PC IP)
+//   폰 브라우저  http://<PC IP>:8080 으로 열면 같은 IP의 3000번을 스스로 찾는다 (같은 Wi-Fi)
+//   설치한 앱    flutter run --dart-define=API_BASE=http://192.168.0.10:3000   (같은 Wi-Fi의 PC IP)
 //   배포    flutter build web --dart-define=API_BASE=https://<프로젝트>.vercel.app/api   (가산점)
 //
 // 발표·데모용 상태 스위치 (로딩·오류·빈 상태를 눈으로 보여 주기):
@@ -25,6 +26,10 @@ String get apiBase {
   // Android 에뮬레이터 안의 localhost는 에뮬레이터 자신 → PC는 10.0.2.2
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     return 'http://10.0.2.2:3000';
+  }
+  // 웹: 앱을 연 주소의 PC가 곧 서버 → 폰에서 http://<PC IP>:8080으로 열어도 동작한다
+  if (kIsWeb && Uri.base.scheme == 'http' && Uri.base.host.isNotEmpty) {
+    return 'http://${Uri.base.host}:3000';
   }
   return 'http://localhost:3000';
 }
@@ -133,6 +138,37 @@ const myClubId = 1;
 Future<List<ClubMember>> fetchPartnerCandidates() async {
   final list = await _getList('members?clubId=$myClubId&me=false');
   return list.map(ClubMember.fromJson).nonNulls.toList();
+}
+
+/// 저장된 참가 신청: GET /entries (tournamentId를 주면 그 대회 것만)
+Future<List<Entry>> fetchEntries({int? tournamentId}) async {
+  final filter = tournamentId == null ? '' : '?tournamentId=$tournamentId';
+  final list = await _getList('entries$filter');
+  return list.map(Entry.fromJson).nonNulls.toList();
+}
+
+/// E 참가 신청 저장: POST /entries → 서버가 번호를 붙여 돌려준 신청
+Future<Entry> postEntry(Entry entry) async {
+  final url = '$apiBase/entries';
+  final http.Response res;
+  try {
+    res = await http
+        .post(
+          Uri.parse(url),
+          headers: {'Content-Type': 'application/json; charset=utf-8'},
+          body: jsonEncode(entry.toJson()),
+        )
+        .timeout(const Duration(seconds: 5));
+  } on Exception catch (e) {
+    debugPrint('[POST 실패] $url — $e');
+    throw const ApiException('서버에 연결하지 못해 신청이 저장되지 않았습니다.');
+  }
+  if (res.statusCode != 201) {
+    throw ApiException('신청이 저장되지 않았습니다. (HTTP ${res.statusCode})');
+  }
+  final saved = Entry.fromJson(jsonDecode(utf8.decode(res.bodyBytes)));
+  if (saved == null) throw const ApiException('서버 응답을 읽지 못했습니다.');
+  return saved;
 }
 
 /// 화면이 데이터를 받는 함수 모양 — 테스트에서는 가짜 함수를 넣는다.

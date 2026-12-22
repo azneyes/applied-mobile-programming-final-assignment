@@ -1,4 +1,4 @@
-// KPA NOW v2 — GAI3008 중간고사 (UI만 구현)
+// KPA NOW v2 — GAI3008 기말 (신청을 실제로 저장하고 화면끼리 나눠 쓴다)
 //
 // ┌──────── 디자인 가이드 대응표: 앱 뼈대 ──────────────────────────────────────┐
 // │ 번호 │ Flutter 위젯명               │ 비즈니스 명칭(한글)  │ 원칙(P번호)        │
@@ -19,11 +19,15 @@
 // 기획 문서에 없는 화면은 만들지 않는다(감점). 화면을 늘리면 이 주석·가이드도 같이 고친다.
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import 'data/entry_repository.dart';
 import 'screens/club_screen.dart';
 import 'screens/coach_screen.dart';
 import 'screens/news_screen.dart';
 import 'screens/rankings_screen.dart';
 import 'screens/tournaments_screen.dart';
+import 'view_models/entries_view_model.dart';
 import 'widgets.dart';
 
 void main() => runApp(const KpaNowApp());
@@ -32,17 +36,24 @@ void main() => runApp(const KpaNowApp());
 const railBreakpoint = 840.0;
 
 class KpaNowApp extends StatelessWidget {
-  const KpaNowApp({super.key});
+  const KpaNowApp({super.key, this.entryRepository = const EntryRepository()});
+
+  /// 신청을 읽고 쓰는 곳 — 테스트는 가짜 Repository를 넣는다
+  final EntryRepository entryRepository;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KPA NOW', // S-1
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF0B6E4F),
-      ), // S-2 P04 당구대 그린
-      home: const KpaShell(),
+    // Provider를 MaterialApp 위에 둔다 → push한 화면 · 시트도 같은 신청 상태를 본다
+    return ChangeNotifierProvider(
+      create: (_) => EntriesViewModel(entryRepository)..load(),
+      child: MaterialApp(
+        title: 'KPA NOW', // S-1
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorSchemeSeed: const Color(0xFF0B6E4F),
+        ), // S-2 P04 당구대 그린
+        home: const KpaShell(),
+      ),
     );
   }
 }

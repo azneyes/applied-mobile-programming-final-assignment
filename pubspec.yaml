@@ -34,6 +34,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   # 추가 패키지는 http 하나뿐 — 다른 패키지를 넣기 전에 AGENTS.md를 다시 읽는다
   http: ^1.6.0
+  provider: ^6.1.6
 
 dev_dependencies:
   flutter_test:

@@ -529,3 +529,66 @@ class ClubMember {
     };
   }
 }
+
+/// 참가 신청 한 건 (E 참가 신청 → F 신청 완료 · D 버튼 · K 내 동호회)
+/// 실제 이름 · 전화번호는 받지 않는다 — 대진표에 보일 별명만 저장한다(최소 수집).
+class Entry {
+  const Entry({
+    this.id,
+    required this.tournamentId,
+    required this.tournamentName,
+    required this.division,
+    required this.nickname,
+    this.partnerName,
+    required this.createdAt,
+  });
+
+  /// 저장 전에는 null — 번호는 서버(json-server)가 붙인다
+  final int? id;
+  final int tournamentId;
+  final String tournamentName;
+  final String division;
+  final String nickname;
+
+  /// 스카치 더블만 있다
+  final String? partnerName;
+
+  /// 신청한 날 (yyyy-MM-dd)
+  final String createdAt;
+
+  /// 화면에 보일 팀 이름: "별명" 또는 "별명 + 파트너"
+  String get team =>
+      partnerName == null ? nickname : '$nickname + $partnerName';
+
+  Map<String, Object?> toJson() => {
+    'tournamentId': tournamentId,
+    'tournamentName': tournamentName,
+    'division': division,
+    'nickname': nickname,
+    'partnerName': partnerName,
+    'createdAt': createdAt,
+  };
+
+  static Entry? fromJson(Object? json) {
+    return switch (json) {
+      {
+        'id': int id,
+        'tournamentId': int tournamentId,
+        'tournamentName': String tournamentName,
+        'division': String division,
+        'nickname': String nickname,
+        'createdAt': String createdAt,
+      } =>
+        Entry(
+          id: id,
+          tournamentId: tournamentId,
+          tournamentName: tournamentName,
+          division: division,
+          nickname: nickname,
+          partnerName: json['partnerName'] as String?,
+          createdAt: createdAt,
+        ),
+      _ => null,
+    };
+  }
+}
