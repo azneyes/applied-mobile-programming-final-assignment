@@ -4,11 +4,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'package:mid_project_template/main.dart';
 import 'package:mid_project_template/models.dart';
 import 'package:mid_project_template/screens/club_screen.dart';
+import 'package:mid_project_template/screens/entry_sheet.dart';
 import 'package:mid_project_template/screens/tournaments_screen.dart';
+import 'package:mid_project_template/view_models/entries_view_model.dart';
+
+import 'fake_entry_repository.dart';
 
 const _open = Tournament(
   id: 1,
@@ -98,14 +103,28 @@ Future<List<BracketMatch>> _brackets(int _) async => _bracket;
 Future<List<Standing>> _noResults(int _) async => const [];
 Future<List<ClubMember>> _partners() async => _members;
 
-Widget _app(Future<List<Tournament>> Function() load) => MaterialApp(
-  home: TournamentsScreen(
-    load: load,
-    loadBrackets: _brackets,
-    loadResults: _noResults,
-    loadPartners: _partners,
+Widget _app(
+  Future<List<Tournament>> Function() load, {
+  FakeEntryRepository? entries,
+}) => ChangeNotifierProvider(
+  create: (_) => EntriesViewModel(entries ?? FakeEntryRepository())..load(),
+  child: MaterialApp(
+    home: TournamentsScreen(
+      load: load,
+      loadBrackets: _brackets,
+      loadResults: _noResults,
+      loadPartners: _partners,
+    ),
   ),
 );
+
+/// 확인 사항 체크 (별명은 호출하는 쪽에서 입력)
+Future<void> _checkAll(WidgetTester tester) async {
+  for (final box in find.byType(Checkbox).evaluate().toList()) {
+    await tester.tap(find.byWidget(box.widget));
+  }
+  await tester.pumpAndSettle();
+}
 
 void _setSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -166,9 +185,10 @@ void main() {
     expect(find.text('대회가 끝나면 최종 순위가 표시됩니다.'), findsOneWidget);
   });
 
-  testWidgets('흐름: 접수중 대회 → modal 참가 신청 → 예시 완료 안내', (tester) async {
-    _setSize(tester, const Size(400, 900));
-    await tester.pumpWidget(_app(() async => [_open]));
+  testWidgets('흐름: 접수중 → 신청 저장 → 신청 완료 → 상세 버튼도 바뀐다', (tester) async {
+    _setSize(tester, const Size(400, 1000));
+    final repo = FakeEntryRepository();
+    await tester.pumpWidget(_app(() async => [_open], entries: repo));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('테스트 9볼 오픈'));
@@ -176,20 +196,61 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '참가 신청'));
     await tester.pumpAndSettle();
 
-    // 부문·확인 사항 전에는 신청하기가 꺼져 있다 (P05)
+    // 다 채우기 전에는 꺼져 있고 남은 항목을 알려 준다 (P05)
     final submit = find.widgetWithText(FilledButton, '신청하기');
     expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(find.text('남은 항목: 참가 부문 · 별명 · 확인 사항'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, '아마추어'));
-    for (final box in find.byType(Checkbox).evaluate().toList()) {
-      await tester.tap(find.byWidget(box.widget));
-    }
+    await _checkAll(tester);
+    await tester.enterText(find.byType(TextFormField), '큐');
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    expect(find.text('두 글자 이상 입력해 주세요. (지금 1자)'), findsOneWidget);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
 
+    await tester.enterText(find.byType(TextFormField), '큐대장');
+    await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(find.text('신청 접수 완료 (예시)'), findsOneWidget);
+    expect(find.text('신청이 저장되었습니다'), findsOneWidget);
+    expect(repo.saved.single.division, '아마추어');
+
+    await tester.tap(find.text('대회로 돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('신청 완료 · 내용 보기'), findsOneWidget); // D-5
+  });
+
+  testWidgets('저장 실패: 이유를 보여 주고 입력을 지킨 채 다시 시도', (tester) async {
+    _setSize(tester, const Size(400, 1100));
+    final repo = FakeEntryRepository()..failCreate = true;
+    await tester.pumpWidget(_app(() async => [_open], entries: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('테스트 9볼 오픈'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '참가 신청'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '아마추어'));
+    await _checkAll(tester);
+    await tester.enterText(find.byType(TextFormField), '큐대장');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '신청하기'));
+    await tester.pumpAndSettle();
+    expect(find.text('테스트: 저장 실패'), findsOneWidget);
+    expect(find.text('큐대장'), findsOneWidget);
+    expect(repo.saved, isEmpty);
+
+    repo.failCreate = false;
+    await tester.tap(find.widgetWithText(FilledButton, '다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('신청이 저장되었습니다'), findsOneWidget);
+  });
+
+  test('별명 검증 규칙', () {
+    expect(validateNickname(''), isNotNull);
+    expect(validateNickname('큐'), isNotNull);
+    expect(validateNickname('열한글자가넘는별명입니다'), isNotNull);
+    expect(validateNickname('큐 대장'), isNotNull);
+    expect(validateNickname('큐대장9'), isNull);
   });
 
   testWidgets('적응형: 600dp 이상 격자 · 840dp 이상 측면 메뉴', (tester) async {
@@ -218,19 +279,18 @@ void main() {
     expect(find.text('회원 가'), findsOneWidget); // E-7 GET 결과
 
     await tester.tap(find.widgetWithText(ChoiceChip, '오픈 페어'));
-    for (final box in find.byType(Checkbox).evaluate().toList()) {
-      await tester.tap(find.byWidget(box.widget));
-    }
+    await _checkAll(tester);
+    await tester.enterText(find.byType(TextFormField), '큐대장');
     await tester.pumpAndSettle();
     final submit = find.byType(FilledButton).last;
     expect(tester.widget<FilledButton>(submit).onPressed, isNull); // 파트너 없음
+    expect(find.text('남은 항목: 파트너'), findsOneWidget);
 
     await tester.tap(find.text('회원 나'));
     await tester.pumpAndSettle();
-    expect(find.text('회원 나님과 신청하기'), findsOneWidget);
     await tester.tap(find.text('회원 나님과 신청하기'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('팀: 나 (예시 사용자) + 회원 나'), findsOneWidget);
+    expect(find.text('큐대장 + 회원 나'), findsOneWidget);
   });
 
   testWidgets('동호회: 정보 + 회원 목록 · 회원 빈 상태', (tester) async {

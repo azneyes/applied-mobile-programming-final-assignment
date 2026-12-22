@@ -6,7 +6,7 @@
 // │ D-2  │ TabBar + TabBarView (3탭)         │ 정보 | 대진표 | 결과  │ P06 재인       │
 // │ D-3  │ ListTile × 6                      │ 대회 개요             │ P02 실세계     │
 // │ D-4  │ Wrap(Chip …)                      │ 참가 부문 칩          │ P08 미니멀     │
-// │ D-5  │ FilledButton → 모달 시트          │ 참가 신청 버튼        │ P05 오류 예방  │
+// │ D-5  │ FilledButton → 모달 시트          │ 참가 신청 · 신청 완료 │ P05 · P01      │
 // │ D-6  │ FutureBuilder(GET /brackets)      │ 라운드별 대진표       │ P01 가시성     │
 // │ D-7  │ Card + DemoNotice                 │ AI 경기 요약 카드     │ P10 도움말     │
 // │ D-8  │ FutureBuilder(GET /results)       │ 최종 순위표           │ P01 · P09      │
@@ -15,10 +15,13 @@
 // 전환: T → D 쌓기(push) · D 안에서 옆으로(tab) · D → E 덮기(modal)
 // 처음 열리는 탭: 접수중 → 정보 · 진행중 → 대진표 · 종료 → 결과 (D-2 P07 — 상태에 맞는 탭을 먼저)
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../view_models/entries_view_model.dart';
 import '../widgets.dart';
+import 'entry_result_screen.dart';
 import 'entry_sheet.dart';
 
 class TournamentDetailScreen extends StatelessWidget {
@@ -79,6 +82,8 @@ class _InfoTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tournament;
     final open = t.status == '접수중';
+    // 신청 시트가 저장하면 이 버튼도 바로 '신청 완료'로 바뀐다 (Provider 공유)
+    final entry = context.watch<EntriesViewModel>().entryFor(t.id);
     final rows = [
       (Icons.event, '일정', '${t.startDate} ~ ${t.endDate}'),
       (Icons.place_outlined, '장소', t.venue),
@@ -138,13 +143,24 @@ class _InfoTab extends StatelessWidget {
         ],
         const SizedBox(height: 24),
         // D-5 P05: 접수 중이 아니면 버튼을 끄고 이유를 같이 보여 준다 (누른 뒤 실패하지 않게)
-        FilledButton.icon(
-          onPressed: open
-              ? () => EntrySheet.show(context, t, loadPartners: loadPartners)
-              : null,
-          icon: const Icon(Icons.how_to_reg),
-          label: const Text('참가 신청'),
-        ), // D-5 P05
+        if (entry != null)
+          FilledButton.tonalIcon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EntryResultScreen(entry: entry),
+              ),
+            ),
+            icon: const Icon(Icons.check_circle),
+            label: const Text('신청 완료 · 내용 보기'),
+          ) // D-5 P01
+        else
+          FilledButton.icon(
+            onPressed: open
+                ? () => EntrySheet.show(context, t, loadPartners: loadPartners)
+                : null,
+            icon: const Icon(Icons.how_to_reg),
+            label: const Text('참가 신청'),
+          ), // D-5 P05
         if (!open) ...[
           const SizedBox(height: 6),
           DemoNotice('접수 기간이 아닙니다 (${t.status}).'),
