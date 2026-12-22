@@ -47,3 +47,7 @@ app.*.map.json
 # 중간고사 템플릿: 목업 서버 의존성·Vercel 설정은 올리지 않는다
 node_modules/
 .vercel/
+
+# 앱이 쓴 데이터(신청 내역)와 비밀값
+mock_server/db.local.json
+.env

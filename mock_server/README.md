@@ -1,11 +1,13 @@
 # 목업 서버 (json-server) — 내 앱 v2
 
-`db.json`의 데이터를 **GET으로만** 앱에 내려 주는 로컬 서버입니다.
-중간고사 안내 5장: json-server에서 `GET`은 **허용**, `POST`/`PUT`/`DELETE`·저장은 **감점**입니다.
+앱이 대회 · 랭킹 · 동호회 데이터를 읽고(GET), 참가 신청을 저장하는(POST /entries) 로컬 서버입니다.
+앱이 쓴 내용은 `db.local.json`(git에 올리지 않음)에만 남고 원본 `db.json`은 바뀌지 않습니다.
+신청 내역을 지우고 처음 상태로 돌리기: 서버를 끄고 `npm run reset` → `npm start`.
 
 ```
 mock_server/
-├── db.json        # [필수] 예시 데이터: items 4개, notes 3개 — 내 앱에 맞게 바꾼다 (개인정보 금지)
+├── db.json        # [필수] 원본 예시 데이터 (모두 가상 인물)
+├── prepare.js     # db.json → db.local.json 복사
 ├── package.json   # json-server 0.17.4 고정 · "npm start" (= "npm run mock")
 ├── api/server.js  # (가산 +5) Vercel 서버리스 함수 — 읽기 전용 GET
 └── vercel.json    # (가산 +5) /api/* → api/server.js
@@ -18,25 +20,21 @@ Node.js(18 이상 권장)가 필요합니다.
 ```bash
 cd mock_server
 npm install      # json-server 0.17.4 설치 (node_modules/는 git에 올리지 않음)
-npm start        # = json-server --watch db.json --port 3000 --host 0.0.0.0  (npm run mock 도 같음)
+npm start        # db.local.json을 준비하고 json-server를 3000번 포트로 연다 (npm run mock 도 같음)
 ```
 
 다른 터미널에서:
 
 ```bash
-curl http://localhost:3000/items            # 항목 4개 (JSON 배열) — 화면 A 목록
-curl http://localhost:3000/items/1          # id가 1인 항목 하나
-curl "http://localhost:3000/notes?itemId=1" # 항목 1의 메모 — 화면 B '메모' 탭
+curl http://localhost:3000/tournaments      # 대회 목록 (JSON 배열)
+curl http://localhost:3000/entries          # 저장된 참가 신청
 ```
 
-- `--watch`: `db.json`을 고치고 저장하면 서버를 다시 켜지 않아도 반영됩니다.
+- `db.json`을 고쳤으면 `npm run reset`으로 `db.local.json`을 새로 만들어야 반영됩니다.
 - `--host 0.0.0.0`: 같은 Wi-Fi의 실기기에서도 접속할 수 있게 엽니다(macOS 방화벽 창이 뜨면 "허용").
 - 끄기: 서버 터미널에서 `Ctrl + C`.
-- 쓰기 요청을 아예 막고 싶으면 `npx json-server --watch db.json --port 3000 --host 0.0.0.0 --read-only` (GET 외 403).
 - 로딩 화면을 서버 쪽에서 늦추고 싶으면 `--delay 2000` (앱 쪽은 `DEMO_STATE=loading`).
 
-> ⚠ json-server는 원래 POST/PUT/DELETE도 받아 `db.json`에 **실제로 저장**합니다.
-> 중간고사에서는 앱이 GET만 보내야 합니다(쓰기 요청은 감점 항목).
 
 ## 2. `db.json` 바꾸기
 

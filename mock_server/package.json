@@ -2,10 +2,11 @@
   "name": "mid-project-template-mock-server",
   "version": "1.0.0",
   "private": true,
-  "description": "GAI3008 중간고사 목업 서버 (json-server 0.17.4, 앱은 GET만 사용)",
+  "description": "GAI3008 목업 서버 (json-server 0.17.4) — 읽기와 쓰기, 쓰기는 db.local.json에만",
   "scripts": {
-    "start": "json-server --watch db.json --port 3000 --host 0.0.0.0",
-    "mock": "json-server --watch db.json --port 3000 --host 0.0.0.0"
+    "start": "node prepare.js && json-server --watch db.local.json --port 3000 --host 0.0.0.0",
+    "mock": "node prepare.js && json-server --watch db.local.json --port 3000 --host 0.0.0.0",
+    "reset": "node prepare.js --reset"
   },
   "dependencies": {
     "json-server": "0.17.4"
