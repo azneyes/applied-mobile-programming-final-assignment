@@ -94,7 +94,7 @@ npm run app        # http://localhost:3000 — 앱과 서버를 함께 연다
 
 **폰에서 열기**: 폰과 PC를 같은 Wi-Fi에 두고, 폰 브라우저에서 `http://<PC IP>:3000`을 엽니다. (macOS IP 확인: `ipconfig getifaddr en0`)
 
-**아이폰 시뮬레이터에서 열기** (Xcode 27.3에서 확인): 위의 서버를 켜 둔 채 `flutter run`으로 시뮬레이터를 고르거나, `ios/Runner.xcworkspace`를 Xcode로 열고 iPhone 시뮬레이터를 골라 ▶를 누릅니다.
+**아이폰 시뮬레이터에서 열기** (Xcode 27.3에서 확인): 위의 서버를 켜 둔 채 `flutter run`으로 시뮬레이터를 고르거나, `ios/Runner.xcworkspace`를 Xcode로 열고 iPhone 시뮬레이터를 골라 ▶를 누릅니다. 데모 영상도 실기기가 아닌 시뮬레이터에서 녹화했습니다. 아이폰 설치에는 Apple 계정 서명이 더 필요하기 때문입니다.
 
 **개발하면서 실행하기**: 터미널 1에서 `cd mock_server && npm start`, 터미널 2에서 `flutter run -d chrome`.
 
