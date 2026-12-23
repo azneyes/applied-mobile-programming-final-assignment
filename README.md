@@ -61,7 +61,7 @@ v2에서 바뀐 것 3개 — 원칙 카드(`docs/원칙카드.md`)의 P번호와
 | 입력 | 버튼 끄기만 | `Form` 검증 문구 + 버튼이 꺼진 이유("남은 항목") |
 | 움직임 | 정지 화면 | 종목 공 Hero 전환 — 방금 고른 대회라는 맥락을 잇는다. 동작 줄이기면 끔 |
 | 신뢰 | 다루지 않음 | 다크패턴 1개(미리 체크된 선택)를 정직한 화면과 비교 |
-| 검증 | 테스트 8개 | 테스트 25개 (글자 200% · 48dp · 스크린리더 이름표 포함) |
+| 검증 | 테스트 8개 | 테스트 27개 (글자 200% · 48dp · 스크린리더 이름표 포함) |
 
 화면 흐름: **대회 일정 → 대회 상세 → 참가 신청 → 신청 완료 → 내 동호회** (다섯 화면 모두 동작)
 
@@ -94,6 +94,8 @@ npm run app        # http://localhost:3000 — 앱과 서버를 함께 연다
 
 **폰에서 열기**: 폰과 PC를 같은 Wi-Fi에 두고, 폰 브라우저에서 `http://<PC IP>:3000`을 엽니다. (macOS IP 확인: `ipconfig getifaddr en0`)
 
+**아이폰 시뮬레이터에서 열기** (Xcode 27.3에서 확인): 위의 서버를 켜 둔 채 `flutter run`으로 시뮬레이터를 고르거나, `ios/Runner.xcworkspace`를 Xcode로 열고 iPhone 시뮬레이터를 골라 ▶를 누릅니다.
+
 **개발하면서 실행하기**: 터미널 1에서 `cd mock_server && npm start`, 터미널 2에서 `flutter run -d chrome`.
 
 | 하고 싶은 것 | 방법 |
@@ -114,7 +116,7 @@ lib/
 ├── view_models/     EntriesViewModel (신청 상태) · MenuViewModel (열린 메뉴)
 ├── screens/         화면 12개 — 파일 맨 위에 디자인 가이드 대응표
 └── widgets.dart     4상태 묶음 · 배지 · 종목 공
-test/                25개
+test/                27개
 mock_server/         json-server (원본 db.json, 앱이 쓰는 db.local.json)
 docs/                설계 · 과정 · 근거
 ```
@@ -123,7 +125,7 @@ docs/                설계 · 과정 · 근거
 
 ```bash
 flutter analyze   # No issues found!
-flutter test      # 25개 통과
+flutter test      # 27개 통과
 ```
 
 ## 하지 않은 것
