@@ -36,6 +36,7 @@ class AnalysisSheet extends StatelessWidget {
       context: context,
       showDragHandle: true, // A-1 P03
       isScrollControlled: true,
+      useSafeArea: true, // 노치 · 다이내믹 아일랜드에 제목이 가리지 않게
       builder: (_) => AnalysisSheet(player: p),
     );
   }

@@ -64,6 +64,7 @@ class EntrySheet extends StatefulWidget {
       context: context,
       showDragHandle: true, // E-1 P03
       isScrollControlled: true,
+      useSafeArea: true, // 노치 · 다이내믹 아일랜드에 제목이 가리지 않게
       builder: (_) => EntrySheet(tournament: t, loadPartners: loadPartners),
     );
   }
@@ -146,155 +147,154 @@ class _EntrySheetState extends State<EntrySheet> {
     final t = widget.tournament;
     final text = Theme.of(context).textTheme;
     final missing = _missing;
-    return SafeArea(
-      child: SingleChildScrollView(
-        // 키보드가 올라와도 버튼까지 스크롤된다
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('참가 신청', style: text.titleLarge),
-              const SizedBox(height: 4),
-              Text(t.name, style: text.bodyMedium),
-              if (_needsPartner) ...[
-                const SizedBox(height: 8),
-                const ScotchDoublesBadge(),
-              ],
-              const SectionTitle('참가 부문'),
-              Wrap(
-                // E-2 P06: 부문 이름을 직접 고른다 (기억해서 입력하지 않게)
-                spacing: 8,
-                children: [
-                  for (final d in t.divisions)
-                    ChoiceChip(
-                      label: Text(d),
-                      selected: _division == d,
-                      onSelected: (_) => setState(() {
-                        _division = d;
-                      }),
-                    ),
+    // 키보드 높이만큼 스크롤 영역 자체를 줄인다. 안쪽 여백으로만 주면
+    // 입력 칸이 키보드 뒤에 있어도 "보인다"고 여겨 따라 올라오지 않는다.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('참가 신청', style: text.titleLarge),
+                const SizedBox(height: 4),
+                Text(t.name, style: text.bodyMedium),
+                if (_needsPartner) ...[
+                  const SizedBox(height: 8),
+                  const ScotchDoublesBadge(),
                 ],
-              ),
-              if (_partnersFuture case final partners?) ...[
-                const SectionTitle(
-                  '파트너 선택 (내 동호회 회원)',
-                  icon: Icons.group_add_outlined,
-                ),
-                AsyncListView<ClubMember>(
-                  // E-7 P01 · P09
-                  future: partners,
-                  onRetry: _retryPartners,
-                  loadingLabel: '동호회 회원을 불러오는 중…',
-                  errorTitle: '동호회 회원을 불러오지 못했습니다.',
-                  emptyMessage: '함께 신청할 동호회 회원이 없습니다.',
-                  builder: (context, members) => Column(
-                    children: [
-                      for (final m in members)
-                        ListTile(
-                          // E-7 P06: 이름을 입력하지 않고 회원 목록에서 고른다
-                          contentPadding: EdgeInsets.zero,
-                          selected: _partner?.id == m.id,
-                          leading: CircleAvatar(
-                            child: Text(m.name.characters.first),
-                          ),
-                          title: Text(m.name),
-                          subtitle: Text('${m.role} · ${m.level}'),
-                          trailing: Icon(
-                            _partner?.id == m.id
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                          ),
-                          onTap: () => setState(() {
-                            _partner = m;
-                          }),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              const SectionTitle('대진표에 보일 별명', icon: Icons.badge_outlined),
-              TextFormField(
-                // E-8 P05 · P09: 치는 동안 바로 무엇을 고칠지 알려 준다
-                controller: _nickname,
-                enabled: !_saving,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                validator: validateNickname,
-                textInputAction: TextInputAction.done,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: '별명',
-                  helperText: '2~10자. 실명과 연락처는 받지 않습니다.',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              ListTile(
-                // E-3 P01
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.payments_outlined),
-                title: const Text('참가비'),
-                subtitle: Text(t.entryFee),
-              ),
-              for (final (i, c) in _checks.indexed)
-                CheckboxListTile(
-                  // E-4 P05
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _checked[i],
-                  onChanged: (v) => setState(() {
-                    _checked[i] = v ?? false;
-                  }),
-                  title: Text(c),
-                ),
-              const SizedBox(height: 8),
-              if (_saveError case final message?)
-                Card(
-                  // E-6 P09: 무엇이 실패했고 입력이 남아 있다는 것을 알린다
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.error_outline),
-                    title: Text(message),
-                    subtitle: const Text('입력한 내용은 그대로 있습니다. 다시 시도해 주세요.'),
-                  ),
-                ), // E-6 P09
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  // E-5 P05: 다 채우기 전과 저장 중에는 눌리지 않는다
-                  onPressed: missing.isEmpty && !_saving ? _submit : null,
-                  child: Text(
-                    _saving
-                        ? '신청을 저장하는 중…'
-                        : _saveError != null
-                        ? '다시 시도'
-                        : _partner != null
-                        ? '${_partner!.name}님과 신청하기'
-                        : '신청하기',
-                  ),
-                ),
-              ),
-              if (missing.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                DemoNotice('남은 항목: ${missing.join(' · ')}'), // E-5 P05
-              ],
-              const SizedBox(height: 8),
-              const DemoNotice('참가비는 앱에서 결제하지 않고 현장에서 냅니다.'),
-              TextButton(
-                // E-9 → X: 이 신청 화면에 쓰지 않은 속임수를 비교해서 보여 준다
-                onPressed: _saving
-                    ? null
-                    : () => Navigator.of(context).push(
-                        kpaRoute(context, (_) => const DarkPatternScreen()),
+                const SectionTitle('참가 부문'),
+                Wrap(
+                  // E-2 P06: 부문 이름을 직접 고른다 (기억해서 입력하지 않게)
+                  spacing: 8,
+                  children: [
+                    for (final d in t.divisions)
+                      ChoiceChip(
+                        label: Text(d),
+                        selected: _division == d,
+                        onSelected: (_) => setState(() {
+                          _division = d;
+                        }),
                       ),
-                child: const Text('이 앱이 쓰지 않는 다크패턴 예시 보기'),
-              ),
-            ],
+                  ],
+                ),
+                if (_partnersFuture case final partners?) ...[
+                  const SectionTitle(
+                    '파트너 선택 (내 동호회 회원)',
+                    icon: Icons.group_add_outlined,
+                  ),
+                  AsyncListView<ClubMember>(
+                    // E-7 P01 · P09
+                    future: partners,
+                    onRetry: _retryPartners,
+                    loadingLabel: '동호회 회원을 불러오는 중…',
+                    errorTitle: '동호회 회원을 불러오지 못했습니다.',
+                    emptyMessage: '함께 신청할 동호회 회원이 없습니다.',
+                    builder: (context, members) => Column(
+                      children: [
+                        for (final m in members)
+                          ListTile(
+                            // E-7 P06: 이름을 입력하지 않고 회원 목록에서 고른다
+                            contentPadding: EdgeInsets.zero,
+                            selected: _partner?.id == m.id,
+                            leading: CircleAvatar(
+                              child: Text(m.name.characters.first),
+                            ),
+                            title: Text(m.name),
+                            subtitle: Text('${m.role} · ${m.level}'),
+                            trailing: Icon(
+                              _partner?.id == m.id
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                            ),
+                            onTap: () => setState(() {
+                              _partner = m;
+                            }),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SectionTitle('대진표에 보일 별명', icon: Icons.badge_outlined),
+                TextFormField(
+                  // E-8 P05 · P09: 치는 동안 바로 무엇을 고칠지 알려 준다
+                  controller: _nickname,
+                  enabled: !_saving,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: validateNickname,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: '별명',
+                    helperText: '2~10자. 실명과 연락처는 받지 않습니다.',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                ListTile(
+                  // E-3 P01
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.payments_outlined),
+                  title: const Text('참가비'),
+                  subtitle: Text(t.entryFee),
+                ),
+                for (final (i, c) in _checks.indexed)
+                  CheckboxListTile(
+                    // E-4 P05
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _checked[i],
+                    onChanged: (v) => setState(() {
+                      _checked[i] = v ?? false;
+                    }),
+                    title: Text(c),
+                  ),
+                const SizedBox(height: 8),
+                if (_saveError case final message?)
+                  Card(
+                    // E-6 P09: 무엇이 실패했고 입력이 남아 있다는 것을 알린다
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    child: ListTile(
+                      leading: const Icon(Icons.error_outline),
+                      title: Text(message),
+                      subtitle: const Text('입력한 내용은 그대로 있습니다. 다시 시도해 주세요.'),
+                    ),
+                  ), // E-6 P09
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    // E-5 P05: 다 채우기 전과 저장 중에는 눌리지 않는다
+                    onPressed: missing.isEmpty && !_saving ? _submit : null,
+                    child: Text(
+                      _saving
+                          ? '신청을 저장하는 중…'
+                          : _saveError != null
+                          ? '다시 시도'
+                          : _partner != null
+                          ? '${_partner!.name}님과 신청하기'
+                          : '신청하기',
+                    ),
+                  ),
+                ),
+                if (missing.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  DemoNotice('남은 항목: ${missing.join(' · ')}'), // E-5 P05
+                ],
+                const SizedBox(height: 8),
+                const DemoNotice('참가비는 앱에서 결제하지 않고 현장에서 냅니다.'),
+                TextButton(
+                  // E-9 → X: 이 신청 화면에 쓰지 않은 속임수를 비교해서 보여 준다
+                  onPressed: _saving
+                      ? null
+                      : () => Navigator.of(context).push(
+                          kpaRoute(context, (_) => const DarkPatternScreen()),
+                        ),
+                  child: const Text('이 앱이 쓰지 않는 다크패턴 예시 보기'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
